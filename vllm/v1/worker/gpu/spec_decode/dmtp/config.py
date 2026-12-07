@@ -59,11 +59,6 @@ class DMTPSpeculatorConfig(DFlash2SpeculatorConfig):
         draft = spec.draft_model_config
         if draft is None or DMTP_ARCHITECTURE not in draft.architectures:
             raise ValueError(f"method='dmtp' requires a {DMTP_ARCHITECTURE} draft.")
-        if spec.num_speculative_tokens != DMTP_NUM_SPECULATIVE_TOKENS:
-            raise ValueError(
-                "DMTP requires num_speculative_tokens=7 (one native MTP proposal "
-                "and six DFlash2 proposals)."
-            )
         if spec.draft_sample_method != "greedy":
             raise ValueError("DMTP currently supports draft_sample_method='greedy'.")
         if spec.enable_adaptive_verification:

@@ -1,5 +1,10 @@
 # DMTP
 
+In this experimental checkout, configuration parsing accepts requested draft
+lengths other than seven so an Ascend plugin can exercise them. This does not
+change checkpoint metadata, the model's block layout or the GPU speculator's
+runtime checks. It is not a declaration of variable-length DMTP support.
+
 DMTP drafts with two models: the target's native multi-token prediction (MTP)
 layer proposes the first token, T1, and a DFlash2 block drafter proposes the
 next six in one pass. The drafter sees `[A, T1, MASK x 6]`, where `A` is the
