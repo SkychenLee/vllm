@@ -18,7 +18,8 @@ See the [DMTP paper](https://arxiv.org/abs/2611.37561) and
 ## Usage
 
 DMTP needs a target with a native MTP layer that shares its embeddings
-(Qwen3.5/3.6) and a DMTP draft checkpoint (`DFlash2T1ResidualDraftModel`), such
+(Qwen3.5/3.6/3.8) and a DMTP draft checkpoint (`DFlash2T1ResidualDraftModel`
+or `DFlash2T1LowRankResidualDraftModel`), such
 as [`Piggy12/Qwen3.6-27B-DMTP`](https://huggingface.co/Piggy12/Qwen3.6-27B-DMTP)
 for `Qwen/Qwen3.6-27B`:
 
@@ -29,15 +30,19 @@ vllm serve Qwen/Qwen3.6-27B --language-model-only \
 ```
 
 The native MTP weights (`mtp.*`) are read from the target checkpoint, which
-must be an indexed safetensors export.
+must be an indexed safetensors export. The native MTP layer runs as vLLM's
+Qwen3.5 MTP predictor, and its KV cache is allocated by the KV cache manager
+like any other draft layer's.
 
 ## Limitations
 
 - `num_speculative_tokens` must be 7 (one MTP and six DFlash2 proposals).
 - Drafting is greedy (`draft_sample_method: greedy`). Random requests fall
   back to target-only acceptance; this has not been benchmarked yet.
-- Prefix caching, async scheduling, data parallelism and decode context
-  parallelism are not supported.
-- The native MTP layer keeps its own KV cache outside vLLM's KV cache manager,
-  sized from `max_num_seqs` and `max_model_len`, and runs outside CUDA graphs.
+- Data parallelism and decode context parallelism are not supported.
+- The native MTP layer runs outside CUDA graphs.
+- Prefix caching works but never reuses a block whose successor token differs,
+  because the native layer's KV at a position reads the token after it. This
+  costs one block of reuse per request. See
+  `DMTPSpeculatorConfig.draft_kv_depends_on_lookahead`.
 - The released draft was trained with a 3072-token context.
